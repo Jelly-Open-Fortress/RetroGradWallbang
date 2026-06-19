@@ -1,0 +1,60 @@
+local UIS = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local mapFolder = Workspace:WaitForChild("Game"):WaitForChild("Map")
+local isHolding = false
+local originalProperties = {}
+
+local function setMapCollision(disabled)
+    if disabled then
+        for _, desc in ipairs(mapFolder:GetDescendants()) do
+            if desc:IsA("BasePart") then
+                originalProperties[desc] = {
+                    CanCollide = desc.CanCollide, 
+                    CanTouch = desc.CanTouch, 
+                    CanQuery = desc.CanQuery
+                }
+                desc.CanCollide = false
+                desc.CanTouch = false
+                desc.CanQuery = false
+            end
+        end
+    else
+        for part, props in pairs(originalProperties) do
+            if part and part.Parent then
+                part.CanCollide = props.CanCollide
+                part.CanTouch = props.CanTouch
+                part.CanQuery = props.CanQuery
+            end
+        end
+        originalProperties = {}
+    end
+end
+
+local function setPlayerFreeze(frozen)
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if root then 
+        root.Anchored = frozen 
+    end
+end
+
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.Q and not isHolding then
+        isHolding = true
+        setPlayerFreeze(true)
+        setMapCollision(true)
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Q and isHolding then
+        isHolding = false
+        setPlayerFreeze(false)
+        setMapCollision(false)
+    end
+end)
